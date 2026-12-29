@@ -32,15 +32,15 @@ class ScannedRNN(nn.Module):
             self.initialize_carry(ins.shape[0], ins.shape[1]),
             rnn_state,
         )
-        new_rnn_state, y = nn.GRUCell()(rnn_state, ins)
+        new_rnn_state, y = nn.GRUCell(features=ins.shape[1])(rnn_state, ins)
         return new_rnn_state, y
 
     @staticmethod
     def initialize_carry(batch_size, hidden_size):
-        # Use a dummy key since the default state init fn is just zeros.
-        return nn.GRUCell.initialize_carry(
-            jax.random.PRNGKey(0), (batch_size,), hidden_size
-        )
+        # compat (flax>=0.8): GRUCell.initialize_carry is no longer a static method. The old
+        # call returned zeros; return them directly (building a GRUCell here would add a
+        # submodule inside ScannedRNN and rename the real cell GRUCell_1, changing its init).
+        return jnp.zeros((batch_size, hidden_size))
 
 
 class ActorCriticRNN(nn.Module):

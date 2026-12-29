@@ -101,7 +101,7 @@ def make_train(config):
         train_state = CustomTrainState.create(
             apply_fn=network.apply,
             params=network_params,
-            target_network_params=jax.tree_map(lambda x: jnp.copy(x), network_params),
+            target_network_params=jax.tree.map(lambda x: jnp.copy(x), network_params),
             tx=tx,
             timesteps=0,
             n_updates=0,
@@ -286,6 +286,8 @@ def main():
     rngs = jax.random.split(rng, config["NUM_SEEDS"])
     train_vjit = jax.jit(jax.vmap(make_train(config)))
     outs = jax.block_until_ready(train_vjit(rngs))
+    # compat: print a summary so the run is checkable without wandb.
+    print("final mean episodic return (last 10 updates):", float(outs["metrics"]["returns"][:, -10:].mean()))
 
 
 if __name__ == "__main__":
